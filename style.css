@@ -227,6 +227,13 @@ body {
   border: 1px solid #ffcdd2;
 }
 
+/* 人工逐筆審查中之狀態徽章（橘黃警示色系，供尚未審結之案件使用） */
+.status-badge.pending {
+  background-color: var(--warning-bg);
+  color: var(--warning-color);
+  border: 1px solid #ffe0b2;
+}
+
 /* 學生資料雙欄網格 */
 .info-grid {
   display: grid;
@@ -281,6 +288,13 @@ body {
   border-color: #ffcdd2;
 }
 
+/* 審查中 / 待審核之詳細意見框樣式 */
+.detail-box.pending {
+  background-color: var(--warning-bg);
+  color: var(--warning-color);
+  border-color: #ffe0b2;
+}
+
 /* ==================== 8. 警告提示、頁尾與進場動畫 ==================== */
 .alert {
   padding: 16px 20px;
@@ -332,4 +346,22 @@ body {
   .logo-area h2 {
     font-size: 1.4rem;
   }
+}
+
+/* ==================== 10. Google Sites iframe 嵌入模式樣式 ==================== */
+/* 當網頁處於 iframe 內或帶入 ?embed=1 參數時，由 JS 自動於 body 加上 .embed-mode 類別： */
+/* 改為透明背景並縮減上下外邊距，確保完美融入白底 Google Sites 版面，減少多餘空白 */
+body.embed-mode {
+  background: transparent;
+  min-height: auto;
+  padding: 12px 8px;
+}
+
+body.embed-mode .header {
+  margin-bottom: 16px;
+}
+
+body.embed-mode .footer {
+  margin-top: 12px;
+  font-size: 0.8rem;
 }

@@ -9,9 +9,10 @@
 
 學生可直接透過瀏覽器訪問以下專屬網址進行查詢：
 
-👉 **[https://alenchen-stust.github.io/loan/](https://alenchen-stust.github.io/loan/)**
+- **就學貸款審查結果查詢**：👉 **[https://alenchen-stust.github.io/loan/](https://alenchen-stust.github.io/loan/)**
+- **其他子女資料審查結果查詢**：👉 **[https://alenchen-stust.github.io/loan/other-children.html](https://alenchen-stust.github.io/loan/other-children.html)**
 
-*(亦支援以 iframe 形式嵌入學校「[就學貸款專區](https://sites.google.com/stust.edu.tw/loan/)」Google Sites 網站中)*
+*(均支援以 `iframe` 形式嵌入學校「[就學貸款專區](https://sites.google.com/stust.edu.tw/loan/)」Google Sites 網站中，嵌入模式可加上 `?embed=1` 參數切換透明底色)*
 
 ---
 
@@ -42,12 +43,37 @@
 ## 🚀 部署與設定指引 (管理者維護)
 
 ### 1. 串接 Google Apps Script Web App
-在 [`app.js`](app.js) 中設定您的 GAS Web App 發布網址：
+在 [`app.js`](app.js)（就貸查詢）與 [`other-children.js`](other-children.js)（其他子女資料審查查詢）中設定各自的 GAS Web App 發布網址：
 ```javascript
-// app.js 第 20 行：
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/您的部署ID/exec";
+// app.js 第 20 行（就貸 PDF 審查試算表）：
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/您的就貸部署ID/exec";
+
+// other-children.js 第 21 行（其他子女資料審查試算表）：
+const OTHER_CHILDREN_GAS_URL = "https://script.google.com/macros/s/您的其他子女部署ID/exec";
 ```
-> ⚠️ **部署注意事項**：每次修改 GAS `Code.js` 後，務必在 Apps Script 編輯器點選 **「部署」 -> 「管理部署作業」 -> 「編輯 (鉛筆)」 -> 版本選擇「新版本」**（或建立新部署作業並更新 `app.js` URL），且存取權限必須保持為 **「所有人 (Anyone)」**，否則前端會出現「無法連線至審查伺服器」錯誤。
+> ⚠️ **部署注意事項**：每次修改 GAS 腳本後，務必在 Apps Script 編輯器點選 **「部署」 -> 「管理部署作業」 -> 「編輯 (鉛筆)」 -> 版本選擇「新版本」**（或建立新部署作業並更新 JS 網址），且存取權限必須保持為 **「所有人 (Anyone)」**，否則前端會出現「無法連線至審查伺服器」錯誤。
+
+### 1-1. Google Sites 嵌入 (`iframe`) 設定方式
+在 Google Sites 編輯頁面點選 **「插入」->「內嵌」->「內嵌程式碼」**，貼入以下程式碼並將區塊寬度拉滿、高度拉高至 `880px ~ 950px`：
+```html
+<!-- 就學貸款審查結果查詢嵌入 -->
+<iframe
+  src="https://alenchen-stust.github.io/loan/"
+  title="就學貸款審查結果線上即時查詢系統"
+  width="100%" height="880"
+  style="width: 100%; min-height: 880px; border: 0; border-radius: 12px;"
+  loading="lazy">
+</iframe>
+
+<!-- 其他子女資料審查結果查詢嵌入（加上 ?embed=1 自動切換透明融合底色） -->
+<iframe
+  src="https://alenchen-stust.github.io/loan/other-children.html?embed=1"
+  title="其他子女資料審查結果線上即時查詢系統"
+  width="100%" height="880"
+  style="width: 100%; min-height: 880px; border: 0; border-radius: 12px;"
+  loading="lazy">
+</iframe>
+```
 
 ### 2. GitHub Pages 部署方式（兩種方案）
 
@@ -58,7 +84,7 @@ const GAS_WEB_APP_URL = "https://script.google.com/macros/s/您的部署ID/exec"
 3. **Branch** 選擇 `gh-pages`（或 `main`）與 `/ (root)` 目錄並儲存。
 4. 每次更新前端後，推送至遠端即可完成發布：
    ```bash
-   git add index.html app.js style.css README.md
+   git add index.html app.js other-children.html other-children.js style.css README.md
    git commit -m "更新前端查詢系統"
    git push origin main
    git push origin main:gh-pages
@@ -113,9 +139,11 @@ jobs:
 ```text
 loan/
 ├── .gitignore            # 排除所有內部後端、GAS、手冊與敏感 PDF 檔案
-├── index.html            # 查詢系統首頁
-├── app.js                # 查詢請求與 DOM 安全渲染互動腳本
-├── style.css             # 響應式卡片 UI 樣式表
+├── index.html            # 就學貸款審查結果查詢首頁
+├── app.js                # 就貸查詢請求與 DOM 安全渲染互動腳本
+├── other-children.html   # 其他子女資料審查結果查詢網頁（支援 ?embed=1 嵌入）
+├── other-children.js     # 其他子女資料查詢請求、三態分類與嵌入偵測腳本
+├── style.css             # 共用響應式卡片 UI 樣式表（含嵌入模式與三態徽章）
 └── README.md             # 本說明手冊
 ```
 

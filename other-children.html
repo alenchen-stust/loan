@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+檔案名稱：other-children.html
+專案名稱：其他子女資料審查結果線上即時查詢系統 - 前端入口網頁
+用途說明：
+  提供學生透過輸入個人學號，即時查詢南臺科技大學學務處課外活動組之
+  「其他子女資料審查」（人工逐筆審核）最新進度、審查結果與審查意見。
+架構關係：
+  - 樣式渲染：共用同目錄下之 style.css（支援自動偵測 iframe / ?embed=1 嵌入模式）
+  - 互動邏輯：載入同目錄下之 other-children.js，透過 Fetch API (CORS) 向專屬
+              Google Apps Script Web App (OtherChildrenCode.js) 發送查詢請求。
+================================================================================
+-->
+<html lang="zh-TW">
+
+<head>
+  <!-- 指定網頁字元編碼為 UTF-8，確保繁體中文與特殊符號正確顯示 -->
+  <meta charset="UTF-8">
+  <!-- 設定響應式網頁視口 (RWD)，確保於桌面與手機及 Google Sites iframe 容器內自動適配 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 瀏覽器分頁標題 -->
+  <title>其他子女資料審查結果線上查詢系統 | 南臺科技大學學務處課外活動組</title>
+  <!-- 引入共用前端樣式表（含 .pending 第三狀態與 .embed-mode 透明嵌入樣式） -->
+  <link rel="stylesheet" href="style.css">
+  <!-- 預先連線至 Google Fonts 伺服器，加速後續字型檔下載 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 載入思源黑體 (Noto Sans TC) 之常規(400)、中等(500)、粗體(700) 字重 -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <!-- 主頁面置中容器：限制最大寬度為 720px，保持桌面、手機及 Google Sites 嵌入版面和諧 -->
+  <div class="container">
+    <!-- ==================== 頁頭標題區塊 (Header) ==================== -->
+    <header class="header">
+      <div class="logo-area">
+        <h1>南臺科技大學 學務處課外活動組</h1>
+        <h2>其他子女資料審查結果<br>線上即時查詢系統</h2>
+      </div>
+      <p class="subtitle">輸入學號即可即時查詢人工審查進度、審查結果與處理意見</p>
+    </header>
+
+    <!-- ==================== 查詢輸入卡片區塊 (Main Search Card) ==================== -->
+    <main class="card search-card">
+      <!--
+        查詢表單 (#searchForm)：
+        綁定 onsubmit="handleSearch(event)" 事件，由 other-children.js 攔截送出動作改以非同步 API 查詢。
+      -->
+      <form id="searchForm" class="search-form" onsubmit="handleSearch(event)">
+        <div class="form-group">
+          <!-- for="studentIdInput" 提升無障礙點擊焦點體驗 -->
+          <label for="studentIdInput">學生學號：</label>
+          <div class="input-wrapper">
+            <!--
+              學號輸入框 (#studentIdInput)：
+              - type="text": 允許輸入英數字混合學號（如 4B3B0099）
+              - required: 瀏覽器原生必填欄位驗證，避免送出空字串
+              - autocomplete="off": 關閉瀏覽器自動記憶填寫，保護共用電腦查詢隱私
+              - maxlength="15": 限制最大字元長度，防止過長異常輸入
+            -->
+            <input type="text" id="studentIdInput" name="studentId" placeholder="請輸入完整學號 (例如：4B3B0099)" required
+              autocomplete="off" maxlength="15">
+            <!--
+              查詢送出按鈕 (#searchBtn)：
+              內含兩個 span 供 other-children.js 動態切換平時 (.btn-text) 與請求中 (.btn-loader)，防止連點。
+            -->
+            <button type="submit" id="searchBtn" class="btn btn-primary">
+              <span class="btn-text">立即查詢</span>
+              <span class="btn-loader" style="display: none;">查詢中...</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 系統公告與學生查詢溫馨提醒區塊 -->
+      <div class="notice-box">
+        <h4>📌 查詢注意事項：</h4>
+        <ul>
+          <li>本項目為人工逐筆審查作業，資料登錄後會與本系統試算表即時同步更新。</li>
+          <li>查詢結果僅顯示學制、科系、班級、學號與去識別化遮罩姓名，確保個人資料安全。</li>
+          <li>若審查狀態為需補件或未通過，請務必詳閱下方「審查意見」並儘速依指示辦理補正。</li>
+        </ul>
+      </div>
+    </main>
+
+    <!-- ==================== 查詢結果展示區塊 (Result Card) ==================== -->
+    <!-- 預設隱藏；查詢成功取得試算表 7 欄位 JSON 資料後由 other-children.js renderResult() 顯示 -->
+    <section id="resultSection" class="card result-card" style="display: none;">
+      <div class="result-header">
+        <h3 id="resultTitle">其他子女資料審查報告</h3>
+        <!-- 狀態徽章 (#resultBadge)：依審查文字自動切換 .pass (綠)、.fail (紅) 或 .pending (橘) -->
+        <span id="resultBadge" class="status-badge">審查中</span>
+      </div>
+
+      <div class="result-body">
+        <!-- 兩欄式 RWD 網格佈局：對應 Google Sheet「審查結果」分頁 7 個欄位 -->
+        <div class="info-grid">
+          <!-- 欄位 1：學制（對應後端 education_system） -->
+          <div class="info-item">
+            <span class="info-label">學制</span>
+            <span id="resSystem" class="info-value">-</span>
+          </div>
+          <!-- 欄位 2：科系（對應後端 department） -->
+          <div class="info-item">
+            <span class="info-label">科系</span>
+            <span id="resDept" class="info-value">-</span>
+          </div>
+          <!-- 欄位 3：班級（對應後端 student_class） -->
+          <div class="info-item">
+            <span class="info-label">班級</span>
+            <span id="resClass" class="info-value">-</span>
+          </div>
+          <!-- 欄位 4：學號（對應後端 student_id） -->
+          <div class="info-item">
+            <span class="info-label">學號</span>
+            <span id="resStudentId" class="info-value">-</span>
+          </div>
+          <!-- 欄位 5：去識別化遮罩後姓名（對應後端 student_name，例：王○明） -->
+          <div class="info-item">
+            <span class="info-label">學生姓名</span>
+            <span id="resName" class="info-value">-</span>
+          </div>
+          <!-- 欄位 6：試算表記載之審查結果原文（對應後端 review_result） -->
+          <div class="info-item">
+            <span class="info-label">審查結果</span>
+            <span id="resReviewStatus" class="info-value">-</span>
+          </div>
+          <!-- 欄位 7：審查意見（.full-width 跨兩欄保留換行顯示完整意見說明，對應後端 opinion） -->
+          <div class="info-item full-width">
+            <span class="info-label">審查意見 / 詳細說明</span>
+            <div id="resOpinion" class="detail-box">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 錯誤/查無資料提示區塊 (Error Alert) ==================== -->
+    <!-- 預設隱藏；當後端回傳 not_found 或網路請求失敗時由 showError() 顯示 -->
+    <div id="errorSection" class="alert alert-warning" style="display: none;">
+      <p id="errorMessage">查無此學號之其他子女資料審查紀錄，請確認輸入是否正確。</p>
+    </div>
+
+    <!-- ==================== 頁尾宣告區塊 (Footer) ==================== -->
+    <footer class="footer">
+      <p>南臺科技大學 學務處課外活動組 版權所有 © 2026</p>
+      <p>若對其他子女資料審查有任何疑問，請親洽 L101 辦公室或參閱學校就貸專區</p>
+    </footer>
+  </div>
+
+  <!-- 引入專屬前端邏輯腳本：放置於 body 結尾確保 DOM 元素已完整載入 -->
+  <script src="other-children.js"></script>
+</body>
+
+</html>
